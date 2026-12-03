@@ -1,3 +1,4 @@
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request,{cache:'no-store'}));});
+const CACHE='minhas-financas-shell-v20261203-2';
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']);await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;if(req.mode==='navigate'){event.respondWith((async()=>{try{const res=await fetch(req,{cache:'no-store'});if(res.ok){const cache=await caches.open(CACHE);await cache.put('./',res.clone());}return res}catch{return (await caches.match('./',{cacheName:CACHE}))||new Response('Sem conexão. Reconecte para acessar Minhas Finanças.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}})());}});
