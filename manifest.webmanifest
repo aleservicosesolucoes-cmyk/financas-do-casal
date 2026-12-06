@@ -19,5 +19,6 @@
     "standalone"
   ],
   "orientation": "any",
-  "description": "Organize, controle e realize suas metas financeiras."
+  "description": "Organize, controle e realize suas metas financeiras.",
+  "prefer_related_applications": false
 }
