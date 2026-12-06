@@ -1,6 +1,6 @@
-const CACHE='minhas-financas-shell-v20261206-7';
+const CACHE='minhas-financas-shell-v20261206-8';
 const ROOT=new URL('./',self.registration.scope);
-const ASSETS=['manifest.webmanifest','Minhas%20Finan%C3%A7as%20em%20Equil%C3%ADbrio.png','file_0000000052d8820ebb609888d7c577f2.png'].map(p=>new URL(p,ROOT).href);
+const ASSETS=['manifest.webmanifest','icone-seguro.svg','Minhas%20Finan%C3%A7as%20em%20Equil%C3%ADbrio.png','file_0000000052d8820ebb609888d7c577f2.png'].map(p=>new URL(p,ROOT).href);
 const SHELL=ROOT.href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
