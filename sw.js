@@ -1,4 +1,4 @@
-const CACHE='minhas-financas-shell-v20261203-3';
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const p of ['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']){try{const r=await fetch(p,{cache:'reload'});if(r.ok)await c.put(p,r)}catch{}}await self.skipWaiting()})()));
+const CACHE='minhas-financas-shell-v20261206-4';
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const p of ['./','./manifest.webmanifest','./Minhas%20Finan%C3%A7as%20em%20Equil%C3%ADbrio.png','./file_0000000052d8820ebb609888d7c577f2.png']){try{const r=await fetch(p,{cache:'reload'});if(r.ok)await c.put(p,r)}catch{}}await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('minhas-financas-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;if(r.mode==='navigate')e.respondWith((async()=>{try{const res=await fetch(r,{cache:'no-store'});if(res.ok)await (await caches.open(CACHE)).put('./',res.clone());return res}catch{return await caches.match('./',{cacheName:CACHE})||new Response('Sem conexão. Reconecte para acessar Minhas Finanças.',{status:503})}})())});
