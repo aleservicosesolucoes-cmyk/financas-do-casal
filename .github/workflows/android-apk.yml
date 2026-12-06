@@ -1,0 +1,39 @@
+name: APK Android - Minhas Finanças
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar ícone original
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp 'Minhas Finanças em Equilíbrio.png' android/app/src/main/res/drawable-nodpi/app_icon.png
+      - name: Compilar APK de teste
+        run: gradle -p android --no-daemon assembleDebug
+      - name: Preparar arquivo
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Minhas-Financas.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minhas-Financas-APK
+          path: Minhas-Financas.apk
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-v1-teste >/dev/null 2>&1 || gh release create android-v1-teste --target "${GITHUB_SHA}" --title 'Minhas Finanças - APK de teste' --notes 'Versão Android inicial. Utilize e-mail e senha; login social e exportação de backup ainda não validados.' --prerelease
+          gh release upload android-v1-teste Minhas-Financas.apk --clobber
