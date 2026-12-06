@@ -8,22 +8,16 @@
   "theme_color": "#F9EAF3",
   "icons": [
     {
+      "src": "Minhas%20Finan%C3%A7as%20em%20Equil%C3%ADbrio.png?v=9",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icone-seguro.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"
-    },
-    {
-      "src": "icone-seguro.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "Minhas%20Finan%C3%A7as%20em%20Equil%C3%ADbrio.png",
-      "sizes": "1254x1254",
-      "type": "image/png",
-      "purpose": "any"
     }
   ],
   "id": "./",
