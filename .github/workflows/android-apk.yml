@@ -24,11 +24,11 @@ jobs:
           mkdir -p android/app/src/main/res/drawable-nodpi
           python -m pip install Pillow
           python - <<'PY'
-          from PIL import Image
+          from PIL import Image, ImageOps
           im = Image.open('Minhas Finanças em Equilíbrio.png').convert('RGBA')
-          im.thumbnail((370, 370), Image.Resampling.LANCZOS)
-          canvas = Image.new('RGBA', (512,512), '#f9eaf3')
-          canvas.alpha_composite(im, ((512-im.width)//2,(512-im.height)//2))
+          im = ImageOps.fit(im, (512, 512), method=Image.Resampling.LANCZOS)
+          canvas = Image.new('RGBA', (512, 512), '#f9eaf3')
+          canvas.alpha_composite(im)
           canvas.save('android/app/src/main/res/drawable-nodpi/app_icon.png')
           PY
       - name: Compilar APK de teste
