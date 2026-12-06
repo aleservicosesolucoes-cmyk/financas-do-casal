@@ -22,7 +22,15 @@ jobs:
       - name: Preparar ícone original
         run: |
           mkdir -p android/app/src/main/res/drawable-nodpi
-          cp 'Minhas Finanças em Equilíbrio.png' android/app/src/main/res/drawable-nodpi/app_icon.png
+          python -m pip install Pillow
+          python - <<'PY'
+          from PIL import Image
+          im = Image.open('Minhas Finanças em Equilíbrio.png').convert('RGBA')
+          im.thumbnail((370, 370), Image.Resampling.LANCZOS)
+          canvas = Image.new('RGBA', (512,512), '#f9eaf3')
+          canvas.alpha_composite(im, ((512-im.width)//2,(512-im.height)//2))
+          canvas.save('android/app/src/main/res/drawable-nodpi/app_icon.png')
+          PY
       - name: Compilar APK de teste
         run: gradle -p android --no-daemon assembleDebug
       - name: Preparar arquivo
