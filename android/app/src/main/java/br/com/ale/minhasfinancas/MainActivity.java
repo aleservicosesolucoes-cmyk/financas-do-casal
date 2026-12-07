@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(249,234,243));
         setContentView(web);
+        if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleAppBack);
         if(android.os.Build.VERSION.SDK_INT>=35) web.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(s.left,s.top,s.right,s.bottom);return i;});
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -225,5 +226,13 @@ public class MainActivity extends Activity {
             if(sharePayload!=null&&!isFinishing())web.postDelayed(this::deliverShare,700);
         });
     }
-    @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else new AlertDialog.Builder(this).setMessage("Fechar Minhas Finanças?").setPositiveButton("Sim",(d,w)->finish()).setNegativeButton("Não",null).show();}
+    private boolean handlingBack;
+    private void navigateBack(){if(web.canGoBack())web.goBack();else new AlertDialog.Builder(this).setMessage("Fechar Minhas Finanças?").setPositiveButton("Sim",(d,w)->finish()).setNegativeButton("Não",null).show();}
+    @Override public void onBackPressed(){handleAppBack();}
+    private void handleAppBack(){
+        if(handlingBack||isFinishing())return;
+        if(web==null||web.getUrl()==null||!trusted(Uri.parse(web.getUrl()))){if(web!=null)navigateBack();return;}
+        handlingBack=true;
+        web.evaluateJavascript("(function(){try{if(typeof window.financeHandleBack==='function'&&window.financeHandleBack())return true;var chat=document.getElementById('financeChatDialog');if(chat&&chat.open){chat.close();return true;}}catch(e){}return false;})()",result->{handlingBack=false;if(!isFinishing()&&!"true".equals(result))navigateBack();});
+    }
 }
