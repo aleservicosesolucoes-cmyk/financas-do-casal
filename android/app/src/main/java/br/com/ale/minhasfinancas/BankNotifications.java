@@ -50,7 +50,7 @@ public class BankNotifications extends NotificationListenerService {
         merchant=merchant.replaceAll("(?iu)\\s+(?:no|na|com|via|às|as)\\s+.*$","").trim();
         if(merchant.length()<2||norm(merchant).matches(".*\\b(cartao|conta|senha|codigo|token|debito|credito|pix|reais)\\b.*"))merchant="";
         int parts=0;Matcher installments=Pattern.compile("\\b([1-9][0-9]?)\\s*(?:x|vezes|parcelas)\\b").matcher(s);if(installments.find())parts=Integer.parseInt(installments.group(1));else if(s.contains("a vista"))parts=1;
-        String id=UUID.nameUUIDFromBytes((bank+"|"+key+"|"+cents+"|"+merchant+"|"+method+"|"+parts).getBytes(StandardCharsets.UTF_8)).toString();
+        String id=UUID.nameUUIDFromBytes((bank+"|"+key+"|"+(time/60000L)+"|"+cents+"|"+merchant+"|"+method+"|"+parts).getBytes(StandardCharsets.UTF_8)).toString();
         return new JSONObject().put("id",id).put("bank",bank).put("merchant",merchant).put("method",method).put("parts",parts).put("cents",cents).put("time",time).put("date",new SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(new Date(time)));
     }
     @Override public void onNotificationPosted(StatusBarNotification n){
