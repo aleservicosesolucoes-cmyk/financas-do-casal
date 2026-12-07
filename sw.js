@@ -1,4 +1,4 @@
-const CACHE='minhas-financas-shell-v20261207-receipts-2';
+const CACHE='minhas-financas-shell-v20261207-login-3';
 const ROOT=new URL('./',self.registration.scope);
 const ASSETS=['icone-minhas-financas.png','manifest.webmanifest','file_0000000052d8820ebb609888d7c577f2.png'].map(p=>new URL(p,ROOT).href);
 const SHELL=ROOT.href;
@@ -15,7 +15,7 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
  if(r.method!=='GET'||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return;
  if(r.mode==='navigate'){
-  e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(r,{cache:'no-store'});if(res.ok&&res.headers.get('content-type')?.includes('text/html'))await c.put(SHELL,res.clone());return res}catch{return await c.match(SHELL)||new Response('Sem conexão. Reconecte para acessar Minhas Finanças.',{status:503})}})());
+  e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(new Request(r,{cache:'reload'}));if(res.ok&&res.headers.get('content-type')?.includes('text/html'))await c.put(SHELL,res.clone());return res}catch{return await c.match(SHELL)||new Response('Sem conexão. Reconecte para acessar Minhas Finanças.',{status:503})}})());
   return;
  }
  u.search='';u.hash='';
