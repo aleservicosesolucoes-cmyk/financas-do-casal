@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private boolean receiptChooser;
+    private Uri cameraUri;
+    private void clearCamera(){if(cameraUri!=null){try{getContentResolver().delete(cameraUri,null,null);}catch(Exception ignored){}cameraUri=null;}}
     private String shareMime, sharePayload;
     private int shareGeneration;
     private boolean delivering;
@@ -58,7 +60,33 @@ public class MainActivity extends Activity {
                 fileCallback=cb;
                 receiptChooser=false;
                 for(String type:params.getAcceptTypes())if(type!=null && type.contains("application/pdf"))receiptChooser=true;
-                try{startActivityForResult(params.createIntent(),101);return true;}catch(Exception e){fileCallback=null;cb.onReceiveValue(null);return false;}
+                try{
+                    if(receiptChooser){
+                        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        pick.addCategory(Intent.CATEGORY_OPENABLE);
+                        pick.setType("*/*");
+                        pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","application/pdf"});
+                        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(pick,101);
+                    }else if(params.isCaptureEnabled()){
+                        receiptChooser=true;
+                        Intent capture=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        if(android.os.Build.VERSION.SDK_INT>=29){
+                            android.content.ContentValues values=new android.content.ContentValues();
+                            values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"minhas-financas-"+System.currentTimeMillis()+".jpg");
+                            values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+                            values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
+                            cameraUri=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+                            if(cameraUri!=null){
+                                capture.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,cameraUri);
+                                capture.setClipData(android.content.ClipData.newRawUri("comprovante",cameraUri));
+                                capture.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                            }
+                        }
+                        startActivityForResult(capture,102);
+                    }else startActivityForResult(params.createIntent(),101);
+                    return true;
+                }catch(Exception e){clearCamera();fileCallback=null;receiptChooser=false;cb.onReceiveValue(null);Toast.makeText(MainActivity.this,"Não foi possível abrir o seletor de arquivos ou a câmera.",Toast.LENGTH_LONG).show();return true;}
             }
         });
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -68,7 +96,21 @@ public class MainActivity extends Activity {
         if(state==null) receiveShare(getIntent());
     }
     @Override protected void onSaveInstanceState(Bundle b){web.saveState(b);super.onSaveInstanceState(b);}
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==101 && fileCallback!=null){Uri[] selected=WebChromeClient.FileChooserParams.parseResult(result,data);ValueCallback<Uri[]> cb=fileCallback;fileCallback=null;if(receiptChooser && selected!=null && selected.length>0){cb.onReceiveValue(null);queueReceipt(selected[0],null);}else cb.onReceiveValue(selected);receiptChooser=false;}}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);
+        if(req==102){
+            if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
+            receiptChooser=false;
+            if(result==RESULT_OK){
+                if(cameraUri!=null){
+                    Uri uri=cameraUri;cameraUri=null;queueReceipt(uri,"image/jpeg",true);
+                }else{
+                    Bitmap bitmap=data!=null&&data.getExtras()!=null?(Bitmap)data.getExtras().get("data"):null;
+                    if(bitmap!=null){try(ByteArrayOutputStream out=new ByteArrayOutputStream()){bitmap.compress(Bitmap.CompressFormat.JPEG,90,out);shareGeneration++;shareMime="image/jpeg";sharePayload=Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);deliverShare();}catch(Exception e){Toast.makeText(this,"Não foi possível abrir a foto.",Toast.LENGTH_LONG).show();}finally{bitmap.recycle();}}
+                }
+            }else clearCamera();
+            return;
+        }
+        if(req==101 && fileCallback!=null){Uri[] selected=WebChromeClient.FileChooserParams.parseResult(result,data);ValueCallback<Uri[]> cb=fileCallback;fileCallback=null;if(receiptChooser && selected!=null && selected.length>0){cb.onReceiveValue(null);queueReceipt(selected[0],null);}else cb.onReceiveValue(selected);receiptChooser=false;}}
 
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receiveShare(intent);}
     private void receiveShare(Intent intent){
@@ -109,14 +151,15 @@ public class MainActivity extends Activity {
         BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=1;while(Math.max(bounds.outWidth,bounds.outHeight)/opts.inSampleSize>2000)opts.inSampleSize*=2;
         Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);if(bitmap==null)throw new IOException("Imagem inválida");return bitmap;
     }
-    private void queueReceipt(Uri uri,String hint){
+    private void queueReceipt(Uri uri,String hint){queueReceipt(uri,hint,false);}
+    private void queueReceipt(Uri uri,String hint,boolean deleteAfter){
         final int generation=++shareGeneration;shareMime=null;sharePayload=null;
         new Thread(()->{try{
             String mime=getContentResolver().getType(uri);if(mime==null)mime=hint;
             byte[] bytes=readBounded(uri);Bitmap bitmap=receiptBitmap(bytes,mime);
             String encoded;try(ByteArrayOutputStream out=new ByteArrayOutputStream()){if(!bitmap.compress(Bitmap.CompressFormat.JPEG,85,out))throw new IOException("Imagem inválida");encoded=Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);}finally{bitmap.recycle();}
             runOnUiThread(()->{if(generation!=shareGeneration||isFinishing())return;shareMime="image/jpeg";sharePayload=encoded;deliverShare();});
-        }catch(Exception e){runOnUiThread(()->{if(generation==shareGeneration)Toast.makeText(this,"Não foi possível abrir o comprovante. Use uma imagem ou PDF de até 15 MB.",Toast.LENGTH_LONG).show();});}}).start();
+        }catch(Exception e){runOnUiThread(()->{if(generation==shareGeneration)Toast.makeText(this,"Não foi possível abrir o comprovante. Use uma imagem ou PDF de até 15 MB.",Toast.LENGTH_LONG).show();});}finally{if(deleteAfter)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}}}).start();
     }
     private void deliverShare(){
         if(delivering||sharePayload==null||web==null||web.getUrl()==null||!trusted(Uri.parse(web.getUrl())))return;
