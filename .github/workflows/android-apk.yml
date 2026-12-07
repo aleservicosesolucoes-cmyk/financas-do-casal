@@ -28,9 +28,21 @@ jobs:
           from PIL import Image, ImageOps
           im = Image.open('icone-minhas-financas.png').convert('RGBA')
           im = ImageOps.fit(im, (512, 512), method=Image.Resampling.LANCZOS)
+          from pathlib import Path
+          res = Path('android/app/src/main/res')
           canvas = Image.new('RGBA', (512, 512), '#f9eaf3')
           canvas.alpha_composite(im)
-          canvas.save('android/app/src/main/res/drawable-nodpi/app_icon.png')
+          canvas.save(res / 'drawable-nodpi/app_icon.png')
+          # Adaptive icon: Android displays the central 72 of 108 dp.
+          # Extend edge pixels outside the artwork to avoid a white launcher plate.
+          from PIL import ImageFilter
+          base = ImageOps.fit(canvas, (768, 768)).filter(ImageFilter.GaussianBlur(24))
+          base.paste(canvas, (128, 128))
+          base.save(res / 'drawable-nodpi/app_icon_layer.png')
+          folder = res / 'drawable-v26'
+          folder.mkdir(exist_ok=True)
+          (folder / 'app_icon.xml').write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/app_icon_layer"/><foreground android:drawable="@android:color/transparent"/></adaptive-icon>')
+
           PY
       - name: Compilar APK de teste
         run: gradle -p android --no-daemon assembleDebug
