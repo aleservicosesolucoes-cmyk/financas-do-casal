@@ -53,11 +53,11 @@ public class MainActivity extends Activity {
                     if(v.getUrl()!=null && trusted(Uri.parse(v.getUrl())) && "assistente".equals(target.getHost())){
                         String action=target.getPath();
                         if("/bancos-configurar".equals(action)) bankSetup(target.getQueryParameter("account"));
-                        else if("/bancos-desativar".equals(action)){BankNotifications.disable(this);Toast.makeText(this,"Importação bancária desativada; fila local apagada.",Toast.LENGTH_SHORT).show();}
-                        else if("/bancos-pendentes".equals(action)){String a=target.getQueryParameter("account");if(BankNotifications.validAccount(a))web.evaluateJavascript("if(window.financeBankReceive)window.financeBankReceive("+JSONObject.quote(a)+","+BankNotifications.pending(this,a).toString()+")",null);}
-                        else if("/bancos-confirmar".equals(action)){String a=target.getQueryParameter("account"),ids=target.getQueryParameter("ids");if(BankNotifications.validAccount(a)&&ids!=null&&ids.length()<4000)BankNotifications.ack(this,a,ids);}
+                        else if("/bancos-desativar".equals(action)){BankNotifications.disable(MainActivity.this);Toast.makeText(MainActivity.this,"Importação bancária desativada; fila local apagada.",Toast.LENGTH_SHORT).show();}
+                        else if("/bancos-pendentes".equals(action)){String a=target.getQueryParameter("account");if(BankNotifications.validAccount(a))web.evaluateJavascript("if(window.financeBankReceive)window.financeBankReceive("+JSONObject.quote(a)+","+BankNotifications.pending(MainActivity.this,a).toString()+")",null);}
+                        else if("/bancos-confirmar".equals(action)){String a=target.getQueryParameter("account"),ids=target.getQueryParameter("ids");if(BankNotifications.validAccount(a)&&ids!=null&&ids.length()<4000)BankNotifications.ack(MainActivity.this,a,ids);}
                         else if("/lembrete-ativar".equals(action)) enableReminder();
-                        else if("/lembrete-desativar".equals(action)){ReminderReceiver.cancel(this);Toast.makeText(this,"Lembrete desativado.",Toast.LENGTH_SHORT).show();}
+                        else if("/lembrete-desativar".equals(action)){ReminderReceiver.cancel(MainActivity.this);Toast.makeText(MainActivity.this,"Lembrete desativado.",Toast.LENGTH_SHORT).show();}
                         else if("/voz".equals(action)) startVoice();
                         else if("/camera".equals(action)) {try{openCamera();}catch(Exception e){clearCamera();Toast.makeText(MainActivity.this,"Não foi possível abrir a câmera.",Toast.LENGTH_LONG).show();}}
                         else if("/galeria".equals(action)||"/pdf".equals(action)) openReceiptPicker("/pdf".equals(action)?"application/pdf":"image/*");
