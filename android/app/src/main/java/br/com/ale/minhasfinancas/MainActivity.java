@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=35) web.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(s.left,s.top,s.right,s.bottom);return i;});
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
-        s.setUserAgentString(s.getUserAgentString()+" MinhasFinancasNative/2");
+        s.setUserAgentString(s.getUserAgentString()+" MinhasFinancasNative/3");
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -52,7 +52,9 @@ public class MainActivity extends Activity {
                 if("minhasfinancas".equals(target.getScheme())){
                     if(v.getUrl()!=null && trusted(Uri.parse(v.getUrl())) && "assistente".equals(target.getHost())){
                         String action=target.getPath();
-                        if("/voz".equals(action)) startVoice();
+                        if("/lembrete-ativar".equals(action)) enableReminder();
+                        else if("/lembrete-desativar".equals(action)){ReminderReceiver.cancel(this);Toast.makeText(this,"Lembrete desativado.",Toast.LENGTH_SHORT).show();}
+                        else if("/voz".equals(action)) startVoice();
                         else if("/camera".equals(action)) {try{openCamera();}catch(Exception e){clearCamera();Toast.makeText(MainActivity.this,"Não foi possível abrir a câmera.",Toast.LENGTH_LONG).show();}}
                         else if("/galeria".equals(action)||"/pdf".equals(action)) openReceiptPicker("/pdf".equals(action)?"application/pdf":"image/*");
                     }
@@ -93,6 +95,11 @@ public class MainActivity extends Activity {
         if(state==null || web.restoreState(state)==null) web.loadUrl(URL);
         if(state==null) receiveShare(getIntent());
     }
+    private void enableReminder(){
+        if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},205);return;}
+        ReminderReceiver.enable(this);Toast.makeText(this,"Lembrete diário ativado.",Toast.LENGTH_SHORT).show();
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==205&&results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)enableReminder();}
     private void openCamera() throws Exception {
         clearCamera();
         Intent capture=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
