@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'icone-minhas-financas.png'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
@@ -25,7 +26,7 @@ jobs:
           python -m pip install Pillow
           python - <<'PY'
           from PIL import Image, ImageOps
-          im = Image.open('Minhas Finanças em Equilíbrio.png').convert('RGBA')
+          im = Image.open('icone-minhas-financas.png').convert('RGBA')
           im = ImageOps.fit(im, (512, 512), method=Image.Resampling.LANCZOS)
           canvas = Image.new('RGBA', (512, 512), '#f9eaf3')
           canvas.alpha_composite(im)
