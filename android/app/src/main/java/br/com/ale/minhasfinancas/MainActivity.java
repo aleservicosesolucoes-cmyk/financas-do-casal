@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        BankNotifications.disable(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(249,234,243));
         setContentView(web);
@@ -52,11 +53,7 @@ public class MainActivity extends Activity {
                 if("minhasfinancas".equals(target.getScheme())){
                     if(v.getUrl()!=null && trusted(Uri.parse(v.getUrl())) && "assistente".equals(target.getHost())){
                         String action=target.getPath();
-                        if("/bancos-configurar".equals(action)) bankSetup(target.getQueryParameter("account"));
-                        else if("/bancos-desativar".equals(action)){BankNotifications.disable(MainActivity.this);Toast.makeText(MainActivity.this,"Importação bancária desativada; fila local apagada.",Toast.LENGTH_SHORT).show();}
-                        else if("/bancos-pendentes".equals(action)){String a=target.getQueryParameter("account");if(BankNotifications.validAccount(a))web.evaluateJavascript("if(window.financeBankReceive)window.financeBankReceive("+JSONObject.quote(a)+","+BankNotifications.pending(MainActivity.this,a).toString()+")",null);}
-                        else if("/bancos-confirmar".equals(action)){String a=target.getQueryParameter("account"),ids=target.getQueryParameter("ids");if(BankNotifications.validAccount(a)&&ids!=null&&ids.length()<4000)BankNotifications.ack(MainActivity.this,a,ids);}
-                        else if("/lembrete-ativar".equals(action)) enableReminder();
+                        if("/lembrete-ativar".equals(action)) enableReminder();
                         else if("/lembrete-desativar".equals(action)){ReminderReceiver.cancel(MainActivity.this);Toast.makeText(MainActivity.this,"Lembrete desativado.",Toast.LENGTH_SHORT).show();}
                         else if("/voz".equals(action)) startVoice();
                         else if("/camera".equals(action)) {try{openCamera();}catch(Exception e){clearCamera();Toast.makeText(MainActivity.this,"Não foi possível abrir a câmera.",Toast.LENGTH_LONG).show();}}
@@ -99,23 +96,6 @@ public class MainActivity extends Activity {
         if(state==null || web.restoreState(state)==null) web.loadUrl(URL);
         if(state==null) receiveShare(getIntent());
     }
-    private void bankSetup(String account){
-        if(!BankNotifications.validAccount(account))return;
-        android.content.SharedPreferences p=BankNotifications.prefs(this);
-        java.util.Set<String> selected=new java.util.HashSet<>();
-        if(account.equals(p.getString("account","")))selected.addAll(p.getStringSet("banks",java.util.Collections.emptySet()));
-        boolean[] checked=new boolean[BankNotifications.NAMES.length];
-        for(int i=0;i<checked.length;i++)checked[i]=selected.contains(BankNotifications.PACKAGES[i]);
-        new AlertDialog.Builder(this).setTitle("Selecione apenas seus bancos")
-          .setMultiChoiceItems(BankNotifications.NAMES,checked,(d,i,on)->{if(on)selected.add(BankNotifications.PACKAGES[i]);else selected.remove(BankNotifications.PACKAGES[i]);})
-          .setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,w)->{
-            if(selected.isEmpty()){BankNotifications.disable(this);return;}
-            new AlertDialog.Builder(this).setTitle("Autorizar leitura de notificações")
-              .setMessage("O Android concede acesso amplo às notificações. O Minhas Finanças filtra somente os bancos selecionados, ignora códigos e mensagens não reconhecidas e guarda apenas dados de compras por até 7 dias neste aparelho. Compras reconhecidas podem ser registradas quando você abrir sua conta. Não informe senhas bancárias. Você pode desativar a importação e revogar a permissão a qualquer momento.")
-              .setNegativeButton("Cancelar",null).setPositiveButton("Autorizar",(x,y)->{BankNotifications.configure(this,account,selected);try{startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){Toast.makeText(this,"Abra o acesso a notificações nas configurações do Android.",Toast.LENGTH_LONG).show();}}).show();
-          }).show();
-    }
-    @Override protected void onResume(){super.onResume();if(web!=null&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl())))web.evaluateJavascript("if(window.financeBankPoll)window.financeBankPoll()",null);}
     private void enableReminder(){
         if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},205);return;}
         ReminderReceiver.enable(this);Toast.makeText(this,"Lembrete diário ativado.",Toast.LENGTH_SHORT).show();
