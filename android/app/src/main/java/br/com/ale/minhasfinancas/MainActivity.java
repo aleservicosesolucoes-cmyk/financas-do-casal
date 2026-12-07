@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=35) web.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(s.left,s.top,s.right,s.bottom);return i;});
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        s.setUserAgentString(s.getUserAgentString()+" MinhasFinancasNative/2");
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -47,6 +48,16 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);deliverShare();}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 if(!r.isForMainFrame() || trusted(r.getUrl())) return false;
+                Uri target=r.getUrl();
+                if("minhasfinancas".equals(target.getScheme())){
+                    if(v.getUrl()!=null && trusted(Uri.parse(v.getUrl())) && "assistente".equals(target.getHost())){
+                        String action=target.getPath();
+                        if("/voz".equals(action)) startVoice();
+                        else if("/camera".equals(action)) {try{openCamera();}catch(Exception e){clearCamera();Toast.makeText(MainActivity.this,"Não foi possível abrir a câmera.",Toast.LENGTH_LONG).show();}}
+                        else if("/galeria".equals(action)||"/pdf".equals(action)) openReceiptPicker("/pdf".equals(action)?"application/pdf":"image/*");
+                    }
+                    return true;
+                }
                 if("https".equals(r.getUrl().getScheme())) new AlertDialog.Builder(MainActivity.this).setTitle("Abrir no navegador").setMessage("Links externos abrem no navegador. Para entrar neste APK, prefira e-mail e senha.").setPositiveButton("Abrir",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception e){}}).setNegativeButton("Cancelar",null).show();
                 return true;
             }
@@ -70,20 +81,7 @@ public class MainActivity extends Activity {
                         startActivityForResult(pick,101);
                     }else if(params.isCaptureEnabled()){
                         receiptChooser=true;
-                        Intent capture=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
-                        if(android.os.Build.VERSION.SDK_INT>=29){
-                            android.content.ContentValues values=new android.content.ContentValues();
-                            values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"minhas-financas-"+System.currentTimeMillis()+".jpg");
-                            values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
-                            values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
-                            cameraUri=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
-                            if(cameraUri!=null){
-                                capture.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,cameraUri);
-                                capture.setClipData(android.content.ClipData.newRawUri("comprovante",cameraUri));
-                                capture.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                            }
-                        }
-                        startActivityForResult(capture,102);
+                        openCamera();
                     }else startActivityForResult(params.createIntent(),101);
                     return true;
                 }catch(Exception e){clearCamera();fileCallback=null;receiptChooser=false;cb.onReceiveValue(null);Toast.makeText(MainActivity.this,"Não foi possível abrir o seletor de arquivos ou a câmera.",Toast.LENGTH_LONG).show();return true;}
@@ -95,8 +93,56 @@ public class MainActivity extends Activity {
         if(state==null || web.restoreState(state)==null) web.loadUrl(URL);
         if(state==null) receiveShare(getIntent());
     }
+    private void openCamera() throws Exception {
+        clearCamera();
+        Intent capture=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            android.content.ContentValues values=new android.content.ContentValues();
+            values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"minhas-financas-"+System.currentTimeMillis()+".jpg");
+            values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
+            cameraUri=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+            if(cameraUri!=null){
+                capture.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,cameraUri);
+                capture.setClipData(android.content.ClipData.newRawUri("comprovante",cameraUri));
+                capture.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            }
+        }
+        startActivityForResult(capture,102);
+    }
+    private void openReceiptPicker(String type){
+        try{
+            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType(type);
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(pick,104);
+        }catch(Exception e){Toast.makeText(this,"Não foi possível abrir os arquivos.",Toast.LENGTH_LONG).show();}
+    }
+    private void startVoice(){
+        try{
+            Intent speech=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"pt-BR");
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"Fale seu lançamento");
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1);
+            startActivityForResult(speech,103);
+        }catch(Exception e){Toast.makeText(this,"Reconhecimento de voz indisponível. Ative o serviço de voz do Android ou use o microfone do teclado.",Toast.LENGTH_LONG).show();}
+    }
     @Override protected void onSaveInstanceState(Bundle b){web.saveState(b);super.onSaveInstanceState(b);}
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);
+        if(req==103){
+            if(result==RESULT_OK&&data!=null){
+                java.util.ArrayList<String> words=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if(words!=null&&!words.isEmpty()&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl()))){
+                    String voice=words.get(0);
+                    if(voice.length()>500)voice=voice.substring(0,500);
+                    web.evaluateJavascript("if(typeof window.financeReceiveVoice==='function')window.financeReceiveVoice("+JSONObject.quote(voice)+")",null);
+                }
+            }
+            return;
+        }
+        if(req==104){if(result==RESULT_OK&&data!=null&&data.getData()!=null)queueReceipt(data.getData(),null);return;}
         if(req==102){
             if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
             receiptChooser=false;
