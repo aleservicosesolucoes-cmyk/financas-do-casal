@@ -1,4 +1,4 @@
-const CACHE='minhas-financas-shell-v20261207-login-3';
+const CACHE='minhas-financas-shell-v20261207-login-b';
 const ROOT=new URL('./',self.registration.scope);
 const ASSETS=['icone-minhas-financas.png','manifest.webmanifest','file_0000000052d8820ebb609888d7c577f2.png'].map(p=>new URL(p,ROOT).href);
 const SHELL=ROOT.href;
